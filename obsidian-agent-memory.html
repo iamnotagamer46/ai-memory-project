@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian for Agent Context Management</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface-2: #18181b;
+    --surface-3: #1e1e22;
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.12);
+    --text: #e4e4e7;
+    --text-muted: #71717a;
+    --text-dim: #52525b;
+    --accent: #8b5cf6;
+    --accent-2: #a78bfa;
+    --accent-dim: rgba(139,92,246,0.12);
+    --accent-glow: rgba(139,92,246,0.25);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.1);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --orange: #fb923c;
+    --orange-dim: rgba(251,146,60,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --yellow: #fbbf24;
+    --yellow-dim: rgba(251,191,36,0.1);
+    --obsidian: #7c3aed;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) var(--bg);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* === HERO === */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(139,92,246,0.08) 0%, transparent 60%);
+    animation: pulse 8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+  }
+
+  .hero-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, var(--obsidian), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    margin-bottom: 32px;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 60px rgba(139,92,246,0.3);
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 18px;
+    color: var(--text-muted);
+    max-width: 560px;
+    position: relative;
+    z-index: 1;
+    line-height: 1.8;
+  }
+
+  .hero .subtitle {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    animation: bob 2s ease-in-out infinite;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* === SECTIONS === */
+  .section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 100px 40px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .section h2 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .section .lead {
+    font-size: 17px;
+    color: var(--text-muted);
+    margin-bottom: 48px;
+    max-width: 640px;
+  }
+
+  /* === PROBLEM SECTION === */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .problem-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    transition: all 0.3s ease;
+  }
+
+  .problem-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+
+  .problem-card .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .problem-card h4 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .problem-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* === VAULT STRUCTURE === */
+  .vault-tree {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    overflow-x: auto;
+  }
+
+  .vault-tree .folder { color: var(--accent-2); font-weight: 600; }
+  .vault-tree .file { color: var(--text-muted); }
+  .vault-tree .comment { color: var(--text-dim); font-style: italic; }
+
+  /* === CARDS === */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 16px;
+    transition: all 0.3s ease;
+  }
+
+  .card:hover { border-color: var(--border-hover); }
+
+  .card h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card h3 .badge {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .card .desc {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  /* === CODE BLOCKS === */
+  .code-block {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.9;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .code-block .label {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+
+  .code-block .h1 { color: var(--accent-2); font-weight: 600; }
+  .code-block .h2 { color: var(--green); font-weight: 500; }
+  .code-block .item { color: var(--text); }
+  .code-block .dim { color: var(--text-dim); }
+  .code-block .checkbox { color: var(--orange); }
+  .code-block .cmd { color: var(--green); }
+  .code-block .comment { color: var(--text-dim); }
+
+  /* === LIFECYCLE === */
+  .lifecycle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .lifecycle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lifecycle-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .lifecycle-card.start::before { background: var(--accent); }
+  .lifecycle-card.heartbeat::before { background: var(--green); }
+  .lifecycle-card.complete::before { background: var(--blue); }
+  .lifecycle-card.emergency::before { background: var(--red); }
+
+  .lifecycle-card .trigger {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .lifecycle-card.start .trigger { color: var(--accent); }
+  .lifecycle-card.heartbeat .trigger { color: var(--green); }
+  .lifecycle-card.complete .trigger { color: var(--blue); }
+  .lifecycle-card.emergency .trigger { color: var(--red); }
+
+  .lifecycle-card h4 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .lifecycle-card ol {
+    list-style: none;
+    padding: 0;
+    counter-reset: step;
+  }
+
+  .lifecycle-card ol li {
+    counter-increment: step;
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 6px 0 6px 28px;
+    position: relative;
+  }
+
+  .lifecycle-card ol li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    top: 6px;
+  }
+
+  /* === WHY OBSIDIAN === */
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .why-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .why-item:hover { border-color: var(--border-hover); }
+
+  .why-item .num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .why-item h5 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .why-item p {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* === SETUP === */
+  .setup-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .setup-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .setup-step .step-num {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .setup-step p {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .setup-step p strong { color: var(--text); }
+
+  /* === DIVIDER === */
+  .divider {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 40px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* === FOOTER === */
+  .footer {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 40px 100px;
+    text-align: center;
+  }
+
+  .footer .tagline {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--text), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .footer p {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 768px) {
+    .problem-grid, .lifecycle-grid, .why-grid { grid-template-columns: 1fr; }
+    .section { padding: 60px 24px; }
+    .hero { padding: 60px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-icon">💎</div>
+  <div class="subtitle">Agent Memory Architecture</div>
+  <h1>Obsidian for Agent<br>Context Management</h1>
+  <p>A practical system for keeping AI agents aware of their work across sessions, compactions, and restarts. No database. No API. Just Markdown files on disk.</p>
+  <div class="scroll-hint">↓</div>
+</div>
+
+<!-- THE PROBLEM -->
+<div class="section">
+  <div class="section-label">The Problem</div>
+  <h2>Agents Forget Everything</h2>
+  <p class="lead">Every session starts from zero. Without a file-based memory system, critical context vanishes.</p>
+
+  <div class="problem-grid">
+    <div class="problem-card">
+      <div class="icon" style="background:var(--red-dim);color:var(--red);">🧠</div>
+      <h4>Session Amnesia</h4>
+      <p>Agents wake up fresh. No memory of yesterday's decisions, work in progress, or lessons learned.</p>
+    </div>
+    <div class="problem-card">
+      <div class="icon" style="background:var(--orange-dim);color:var(--orange);">📉</div>
+      <h4>Compaction Loss</h4>
+      <p>When context windows fill up, details get summarized. Nuance, specific numbers, and exact decisions disappear.</p>
+    </div>
+    <div class="problem-card">
+      <div class="icon" style="background:var(--yellow-dim);color:var(--yellow);">🔄</div>
+      <h4>Repeated Mistakes</h4>
+      <p>Without persistent memory, agents make the same errors, ask the same questions, and lose hard-won learnings.</p>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- VAULT STRUCTURE -->
+<div class="section">
+  <div class="section-label">The Solution</div>
+  <h2>Vault Structure</h2>
+  <p class="lead">An Obsidian vault is just a folder. Agents read and write Markdown files directly. Here's the recommended structure:</p>
+
+  <div class="vault-tree">
+    <span class="folder">AgentVault/</span><br>
+    ├── <span class="folder">Daily/</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="file">2026-02-14.md</span> <span class="comment"># Today's work log</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="file">2026-02-13.md</span> <span class="comment"># Yesterday</span><br>
+    │&nbsp;&nbsp;&nbsp;└── <span class="file">...</span><br>
+    ├── <span class="folder">Projects/</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="folder">Project Alpha/</span><br>
+    │&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">Overview.md</span> <span class="comment"># Current state, architecture</span><br>
+    │&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="file">Proposals.md</span> <span class="comment"># Status, iterations, decisions</span><br>
+    │&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="file">Changelog.md</span> <span class="comment"># What changed and when</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="folder">Project Beta/</span><br>
+    │&nbsp;&nbsp;&nbsp;└── <span class="folder">Project Gamma/</span><br>
+    ├── <span class="folder">Config/</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="file">Agent State.md</span> <span class="comment"># Model, preferences, active config</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="file">Lessons Learned.md</span> <span class="comment"># Mistakes to not repeat</span><br>
+    │&nbsp;&nbsp;&nbsp;└── <span class="file">Tool Notes.md</span> <span class="comment"># SSH hosts, API refs, etc.</span><br>
+    ├── <span class="folder">People/</span><br>
+    │&nbsp;&nbsp;&nbsp;├── <span class="file">Owner.md</span> <span class="comment"># Preferences, communication style</span><br>
+    │&nbsp;&nbsp;&nbsp;└── <span class="file">Contacts.md</span> <span class="comment"># Who's who</span><br>
+    └── <span class="folder">Meta/</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">MEMORY.md</span> <span class="comment"># Long-term curated memory</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">HEARTBEAT.md</span> <span class="comment"># Periodic check instructions</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- DAILY NOTES -->
+<div class="section">
+  <div class="section-label">The Backbone</div>
+  <h2>Daily Notes</h2>
+  <p class="lead">Every day, the agent creates or appends to a daily log. This is the raw record of what happened.</p>
+
+  <div class="code-block">
+    <div class="label">Daily/2026-02-14.md</div>
+    <span class="h1"># 2026-02-14</span><br><br>
+    <span class="h2">## Work Done</span><br>
+    <span class="item">- Built proposal v3 for client project</span><br>
+    <span class="item">- Added technical deep dive section</span><br>
+    <span class="item">- Fixed incorrect metrics in dashboard</span><br><br>
+    <span class="h2">## Decisions Made</span><br>
+    <span class="item">- Reframed proposal angle based on client feedback</span><br>
+    <span class="item">- Switched from cloud API to self-hosted model</span><br><br>
+    <span class="h2">## Config Changes</span><br>
+    <span class="item">- Updated heartbeat config to force memory re-reads</span><br>
+    <span class="item">- Adjusted system prompt for new task</span><br><br>
+    <span class="h2">## Open Items</span><br>
+    <span class="checkbox">- [ ] Client reviewing latest proposal</span><br>
+    <span class="checkbox">- [ ] Need feedback on technical section</span><br><br>
+    <span class="h2">## Notes</span><br>
+    <span class="dim">- Client corrected throughput numbers, update all docs</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- PROJECT NOTES -->
+<div class="section">
+  <div class="section-label">Living Documents</div>
+  <h2>Project &amp; State Notes</h2>
+  <p class="lead">Each project gets a note that evolves over time. Agent state tracks the current configuration.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="card">
+      <h3>📂 Project Note <span class="badge" style="background:var(--accent-dim);color:var(--accent);">Per Project</span></h3>
+      <div class="code-block" style="font-size:12px;margin-top:12px;">
+        <span class="h1"># Project Alpha</span><br><br>
+        <span class="h2">## Status:</span> <span class="item">v3 delivered</span><br><br>
+        <span class="h2">## Architecture</span><br>
+        <span class="item">- Production: GPU cluster + Model A</span><br>
+        <span class="item">- Proposed: Larger model for analysis</span><br><br>
+        <span class="h2">## Key Decisions</span><br>
+        <span class="item">- Multi-layer analysis pipeline</span><br>
+        <span class="item">- Existing scoring as foundation</span><br><br>
+        <span class="h2">## History</span><br>
+        <span class="dim">- v1: Wrong direction</span><br>
+        <span class="dim">- v2: Research-backed revision</span><br>
+        <span class="item">- v3: Correct framing ✓</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ Agent State <span class="badge" style="background:var(--green-dim);color:var(--green);">Singleton</span></h3>
+      <div class="code-block" style="font-size:12px;margin-top:12px;">
+        <span class="h1"># Agent State</span><br><br>
+        <span class="h2">## Current Model</span><br>
+        <span class="item">- claude-sonnet-4</span><br><br>
+        <span class="h2">## Active Agents</span><br>
+        <span class="item">- Primary: port 18789</span><br>
+        <span class="item">- Specialist: port 18790</span><br><br>
+        <span class="h2">## Preferences</span><br>
+        <span class="item">- Direct communication</span><br>
+        <span class="item">- No filler phrases</span><br>
+        <span class="item">- Challenge assumptions</span><br><br>
+        <span class="dim">Last updated: 2026-02-14</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- LIFECYCLE -->
+<div class="section">
+  <div class="section-label">The System</div>
+  <h2>Agent Memory Lifecycle</h2>
+  <p class="lead">Four triggers, four behaviors. This is how agents survive across sessions.</p>
+
+  <div class="lifecycle-grid">
+    <div class="lifecycle-card start">
+      <div class="trigger">On Session Start</div>
+      <h4>Load Context</h4>
+      <ol>
+        <li>Read Daily/ for today + yesterday</li>
+        <li>Read MEMORY.md for long-term context</li>
+        <li>Read any active Project/ notes</li>
+      </ol>
+    </div>
+
+    <div class="lifecycle-card heartbeat">
+      <div class="trigger">On Heartbeat</div>
+      <h4>Stay Alive</h4>
+      <ol>
+        <li>Re-read daily notes (survive compaction)</li>
+        <li>Check for open items and follow-ups</li>
+        <li>Write anything important before forgetting</li>
+      </ol>
+    </div>
+
+    <div class="lifecycle-card complete">
+      <div class="trigger">On Task Completion</div>
+      <h4>Record Everything</h4>
+      <ol>
+        <li>Append to today's daily note</li>
+        <li>Update relevant project note</li>
+        <li>Log config changes to Agent State</li>
+      </ol>
+    </div>
+
+    <div class="lifecycle-card emergency">
+      <div class="trigger">On Compaction Warning (~90%)</div>
+      <h4>Emergency Flush</h4>
+      <ol>
+        <li>Flush everything to daily note NOW</li>
+        <li>Update project notes with current state</li>
+        <li>Write decisions to Lessons Learned</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CLI INTEGRATION -->
+<div class="section">
+  <div class="section-label">Tooling</div>
+  <h2>CLI Integration</h2>
+  <p class="lead">Use <code style="background:var(--surface-2);padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:14px;">obsidian-cli</code> for structured operations, or just read/write files directly.</p>
+
+  <div class="code-block">
+    <div class="label">bash</div>
+    <span class="comment"># Search across vault</span><br>
+    <span class="cmd">obsidian-cli search-content</span> <span class="item">"feature request"</span><br><br>
+    <span class="comment"># Create a new daily note</span><br>
+    <span class="cmd">obsidian-cli create</span> <span class="item">"Daily/2026-02-14"</span> --content <span class="item">"# 2026-02-14..."</span><br><br>
+    <span class="comment"># Move/rename (updates all [[wiki-links]] across vault)</span><br>
+    <span class="cmd">obsidian-cli move</span> <span class="item">"Projects/Old Name"</span> <span class="item">"Projects/New Name"</span><br><br>
+    <span class="comment"># Or just use standard file tools — it's all Markdown</span><br>
+    <span class="cmd">cat</span> <span class="item">AgentVault/Daily/2026-02-14.md</span><br>
+    <span class="cmd">echo</span> <span class="item">"- New task completed"</span> >> <span class="item">AgentVault/Daily/2026-02-14.md</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- WHY OBSIDIAN -->
+<div class="section">
+  <div class="section-label">Why This Works</div>
+  <h2>Why Obsidian?</h2>
+  <p class="lead">Eight reasons Obsidian is the ideal memory layer for AI agents.</p>
+
+  <div class="why-grid">
+    <div class="why-item">
+      <div class="num">1</div>
+      <div>
+        <h5>Files on Disk</h5>
+        <p>Agents read/write with basic file tools. No API, no auth, no dependencies.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">2</div>
+      <div>
+        <h5>Wiki-Links</h5>
+        <p><code style="font-size:11px;">[[Project Note]]</code> creates a knowledge graph agents can navigate between notes.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">3</div>
+      <div>
+        <h5>Graph View</h5>
+        <p>Humans can visually explore what the agent knows and how concepts connect.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">4</div>
+      <div>
+        <h5>Daily Notes Plugin</h5>
+        <p>Built-in support for the daily log pattern with templates and auto-creation.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">5</div>
+      <div>
+        <h5>Full-Text Search</h5>
+        <p>Instant search across everything. Find any decision, note, or reference in seconds.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">6</div>
+      <div>
+        <h5>Templates</h5>
+        <p>Standardize what agents write. Consistent daily notes, project docs, state files.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">7</div>
+      <div>
+        <h5>Sync Everywhere</h5>
+        <p>Obsidian Sync or iCloud keeps vaults available on every device and machine.</p>
+      </div>
+    </div>
+    <div class="why-item">
+      <div class="num">8</div>
+      <div>
+        <h5>Human-Readable</h5>
+        <p>Open any note and see exactly what the agent remembers. Full transparency.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- QUICK SETUP -->
+<div class="section">
+  <div class="section-label">Get Started</div>
+  <h2>Quick Setup</h2>
+  <p class="lead">Five steps from nothing to a working agent memory system.</p>
+
+  <div class="setup-steps">
+    <div class="setup-step">
+      <div class="step-num">1</div>
+      <p><strong>Create a vault.</strong> Make a folder anywhere. Open it in Obsidian.</p>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">2</div>
+      <p><strong>Create the folder structure.</strong> Daily/, Projects/, Config/, People/, Meta/.</p>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">3</div>
+      <p><strong>Point your agent's workspace config</strong> to the vault path.</p>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">4</div>
+      <p><strong>Add to heartbeat config:</strong> "Read vault daily notes on every heartbeat."</p>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">5</div>
+      <p><strong>Add to agent instructions:</strong> "Write to vault daily note after completing tasks."</p>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="tagline">Memory is only as good as what gets written down.</div>
+  <p>Make writing automatic. Make reading mandatory.</p>
+</div>
+
+</body>
+</html>

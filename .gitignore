@@ -1,0 +1,15 @@
+# Downloaded site files (redundant - content is in openclaw-wiki.md)
+openclaw-wiki-site/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+*.swp
+*.swo
+
+# Claude Code local settings (machine-specific)
+.claude/settings.local.json
